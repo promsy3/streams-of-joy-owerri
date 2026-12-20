@@ -67,7 +67,7 @@ CREATE TABLE sermons (
 
 ## 🔔 Go-live push notifications
 
-The home page and scheduled notifier share `api/youtube.js`'s `getLiveStream()` function, which uses the same YouTube Data API `eventType=live` channel query as the LIVE NOW banner. Vercel calls `/api/check-live` once per minute. Subscription records and the last live state are stored in Supabase.
+The home page and scheduled notifier share `api/youtube.js`'s `getLiveStream()` function, which uses the same YouTube Data API `eventType=live` channel query as the LIVE NOW banner. Supabase Cron calls `/api/check-live` once per minute, so the schedule works on Vercel Hobby. Subscription records and the last live state are stored in Supabase.
 
 1. Install the server dependency with `npm install` and deploy the resulting `package-lock.json`.
 2. Set these Vercel environment variables for Production (and Preview if needed):
@@ -109,6 +109,29 @@ grant execute on function public.record_live_check(boolean, text) to service_rol
 alter table public.push_subscriptions enable row level security;
 alter table public.live_state enable row level security;
 ```
+
+4. Configure the minute scheduler in Supabase. In the Supabase Dashboard, enable the `pg_cron` and `pg_net` database extensions if they are not already enabled. Keep the Vercel `CRON_SECRET` value private and store it in Supabase Vault with the production URL for `/api/check-live` (replace the placeholders below). Run these statements once in the SQL editor.
+
+```sql
+select vault.create_secret('https://YOUR_PRODUCTION_DOMAIN/api/check-live', 'live_check_url');
+select vault.create_secret('YOUR_VERCEL_CRON_SECRET', 'live_check_secret');
+
+select cron.schedule(
+  'streams-of-joy-live-check',
+  '* * * * *',
+  $$
+    select net.http_get(
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'live_check_url'),
+      headers := jsonb_build_object(
+        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'live_check_secret')
+      ),
+      timeout_milliseconds := 10000
+    );
+  $$
+);
+```
+
+Check that the job is active with `select jobname, schedule, active from cron.job where jobname = 'streams-of-joy-live-check';`. Review recent calls in `net._http_response` and job runs in `cron.job_run_details`.
 
 The functions use the service role key on the server. The database function serializes live checks so overlapping cron runs produce one transition. Expired or invalid push endpoints (HTTP 404/410) are deleted automatically. Keep the site on HTTPS; web push and service workers require a secure origin. On iPhone/iPad Safari, add the site to the Home Screen, open the installed app, then enable notifications.
 
