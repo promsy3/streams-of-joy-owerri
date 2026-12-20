@@ -792,56 +792,49 @@ const App = {
         });
     },
 
-    // --- Live Broadcast banner (YouTube API) ---
+    // --- Live Broadcast banner (shared /api/youtube detection) ---
     async initLiveBroadcast() {
-        const banner = document.getElementById('live-banner');
-        if (!banner) return;
+        const banners = document.querySelectorAll('[data-live-banner]');
+        if (!banners.length) return;
 
         const checkYouTubeLive = async () => {
-            // If no API key is set, hide the banner silently
-            if (!YOUTUBE_API_KEY || YOUTUBE_API_KEY === 'YOUR_YOUTUBE_API_KEY') {
-                banner.classList.remove('live-on', 'live-off');
-                return;
-            }
-
             try {
-                const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${YOUTUBE_CHANNEL_ID}&type=video&eventType=live&key=${YOUTUBE_API_KEY}`;
-                const response = await fetch(url);
-
-                if (!response.ok) throw new Error('YouTube API error');
-
+                const response = await fetch('/api/youtube', { cache: 'no-store' });
+                if (!response.ok) throw new Error('Live status service unavailable.');
                 const data = await response.json();
-                const liveItems = data.items || [];
-
-                banner.classList.remove('live-on', 'live-off');
-
-                if (liveItems.length > 0) {
-                    // Channel IS live — get the video ID for a direct link
-                    const videoId = liveItems[0].id.videoId;
-                    const liveUrl = `https://www.youtube.com/watch?v=${videoId}`;
-                    banner.innerHTML = `
-                        <span class="pulse-dot"></span>
-                        <strong>🔴 LIVE NOW:</strong> Streams of Joy Owerri is broadcasting live on YouTube!
-                        <a href="${liveUrl}" target="_blank" rel="noopener noreferrer">Watch Live <i class="ti ti-arrow-right"></i></a>
-                    `;
-                    banner.classList.add('live-on');
-                } else {
-                    // Channel is NOT live
-                    const channelUrl = `https://www.youtube.com/@streamsofjoyowerri`;
-                    banner.innerHTML = `
-                        <span class="static-dot"></span>
-                        <span>📺 Not Currently Live &mdash; Watch our latest service recordings on <a href="${channelUrl}" target="_blank" rel="noopener noreferrer">YouTube</a></span>
-                    `;
-                    banner.classList.add('live-off');
-                }
+                if (data.error) throw new Error(data.error);
+                banners.forEach(banner => {
+                    const isLive = Boolean(data.isLive);
+                    const status = banner.querySelector('[data-live-status]');
+                    const title = banner.querySelector('[data-live-title]');
+                    const text = banner.querySelector('[data-live-text]');
+                    const action = banner.querySelector('[data-live-action]');
+                    banner.classList.toggle('is-live', isLive);
+                    banner.classList.toggle('is-offline', !isLive);
+                    if (status) status.textContent = isLive ? 'Live Now' : 'Not Live';
+                    if (title) title.textContent = isLive ? 'Streams of Joy Owerri is live' : 'Next service is coming up';
+                    if (text) text.textContent = isLive
+                        ? (data.liveVideo?.title || 'Join the current service live on YouTube.')
+                        : 'Watch recent services in the archive or join us for Sunday worship.';
+                    if (action) {
+                        action.href = data.liveVideo?.link || 'https://www.youtube.com/@streamsofjoyowerri';
+                        action.textContent = isLive ? 'Watch Live' : 'Visit YouTube';
+                    }
+                });
             } catch (error) {
-                // Silently fail if API is unavailable — don't break the page
                 console.warn('Live status check failed:', error);
-                banner.classList.remove('live-on', 'live-off');
+                banners.forEach(banner => {
+                    const status = banner.querySelector('[data-live-status]');
+                    const title = banner.querySelector('[data-live-title]');
+                    const text = banner.querySelector('[data-live-text]');
+                    if (status) status.textContent = 'Unavailable';
+                    if (title) title.textContent = 'Live status unavailable';
+                    if (text) text.textContent = 'Please check the Streams of Joy Owerri YouTube channel for the current broadcast.';
+                });
             }
         };
 
-        // Check immediately, then every 5 minutes
+        // Match the existing page refresh cadence.
         await checkYouTubeLive();
         setInterval(checkYouTubeLive, 5 * 60 * 1000);
     },
