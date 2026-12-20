@@ -250,6 +250,28 @@ a:hover {
     gap: 1rem;
 }
 
+.live-service-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin: 1.5rem 0;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-color-light);
+}
+.live-service-banner.is-live { border-color: rgba(185, 28, 28, 0.35); background: #fff7f7; }
+.live-service-banner h2 { margin: 0.35rem 0 0.25rem; font-size: 1.45rem; }
+.live-service-banner p { margin: 0; color: var(--text-secondary); }
+.live-status-pill { display: inline-flex; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--bg-color-lighter); color: var(--accent-color); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+.is-live .live-status-pill { background: rgba(185, 28, 28, 0.12); color: var(--danger-color); }
+.notify-actions { display: grid; justify-items: start; }
+.notify-controls { display: grid; justify-items: start; gap: 0.45rem; margin-top: 0.75rem; }
+.notify-controls p { min-height: 1.25em; margin: 0; font-size: 0.9rem; }
+.calendar-link { font-size: 0.9rem; color: var(--accent-color); }
+@media (max-width: 700px) { .live-service-banner { align-items: flex-start; flex-direction: column; } }
+
 .youtube-featured-player {
     position: relative;
     width: 100%;

@@ -1,0 +1,13 @@
+{
+  "name": "Streams of Joy Owerri",
+  "short_name": "Streams of Joy",
+  "description": "Streams of Joy Owerri — Testimony House",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/assets/logo.png", "sizes": "any", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

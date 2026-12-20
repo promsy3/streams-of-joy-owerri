@@ -7,6 +7,7 @@
     <meta name="description" content="Welcome to Streams of Joy Owerri (Testimony House). Join us for life-changing services, prophetic prayers, and supernatural breakthroughs. What God Cannot Do Does Not Exist!">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="/manifest.webmanifest">
     <meta property="og:title" content="Streams of Joy Owerri — Testimony House">
     <meta property="og:description" content="Join us live for an atmosphere of intense prayers, prophetic declarations, and supernatural breakthroughs. What God Cannot Do Does Not Exist!">
     <meta property="og:image" content="assets/logo.png">
@@ -38,11 +39,21 @@
         </div>
     </header>
 
-    <div class="live-indicator-banner" id="live-banner">
-        <span class="pulse-dot"></span>
-        <strong>🔴 LIVE NOW:</strong> We are currently broadcasting live!
-        <a href="archive.html">Join Service Now <i class="ti ti-arrow-right"></i></a>
-    </div>
+    <section class="live-service-banner is-offline" data-live-banner>
+        <div>
+            <span class="live-status-pill" data-live-status>Checking</span>
+            <h2 data-live-title>Checking live service status</h2>
+            <p data-live-text>Connecting to the Streams of Joy Owerri YouTube channel.</p>
+        </div>
+        <div class="notify-actions">
+            <a class="btn btn-primary" data-live-action href="https://www.youtube.com/@streamsofjoyowerri" target="_blank" rel="noopener noreferrer">Visit YouTube</a>
+            <div class="notify-controls" data-notify-controls>
+                <button class="btn btn-secondary" type="button" data-notify-button>🔔 Notify me when we go live</button>
+                <p data-notify-message aria-live="polite"></p>
+                <a href="/api/calendar" class="calendar-link">Add Sunday services to my calendar</a>
+            </div>
+        </div>
+    </section>
 
     <main class="main-content">
         <section class="hero-section">
@@ -178,6 +189,11 @@
                 <div class="footer-brand">
                     <h3><i class="ti ti-device-tv"></i> Streams of Joy Owerri</h3>
                     <p>What God Cannot Do Does Not Exist!</p>
+                    <div class="notify-controls" data-notify-controls>
+                        <button class="btn btn-secondary" type="button" data-notify-button>🔔 Notify me when we go live</button>
+                        <p data-notify-message aria-live="polite"></p>
+                        <a href="/api/calendar" class="calendar-link">Add Sunday services to my calendar</a>
+                    </div>
                 </div>
                 <div class="footer-contact">
                     <h4>Contact Us</h4>
@@ -207,6 +223,7 @@
     </main>
 
     <script src="js/data.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

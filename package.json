@@ -1,0 +1,8 @@
+{
+  "name": "streams-of-joy-owerri-media-hub",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

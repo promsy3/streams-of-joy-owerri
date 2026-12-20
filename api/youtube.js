@@ -2,6 +2,16 @@ const CHANNEL_ID = 'UC_7AVKwm-_1DafjOzffcCoQ';
 const UPLOADS_PLAYLIST_ID = `UU${CHANNEL_ID.slice(2)}`;
 const YOUTUBE_API = 'https://www.googleapis.com/youtube/v3';
 
+async function getLiveStream() {
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    if (!apiKey) throw new Error('YOUTUBE_API_KEY is not configured.');
+    const params = new URLSearchParams({ part: 'snippet', channelId: CHANNEL_ID, eventType: 'live', type: 'video', maxResults: '1', key: apiKey });
+    const liveData = await getJson(`${YOUTUBE_API}/search?${params.toString()}`);
+    return liveData.items?.[0] ? normalizeVideo(liveData.items[0]) : null;
+}
+
+module.exports.getLiveStream = getLiveStream;
+
 function json(res, statusCode, payload) {
     res.statusCode = statusCode;
     res.setHeader('Content-Type', 'application/json');
@@ -49,16 +59,7 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const params = new URLSearchParams({
-            part: 'snippet',
-            channelId: CHANNEL_ID,
-            eventType: 'live',
-            type: 'video',
-            maxResults: '1',
-            key: apiKey
-        });
-        const liveData = await getJson(`${YOUTUBE_API}/search?${params.toString()}`);
-        const liveVideo = liveData.items?.[0] ? normalizeVideo(liveData.items[0]) : null;
+        const liveVideo = await getLiveStream();
 
         const uploadParams = new URLSearchParams({
             part: 'snippet',

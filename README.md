@@ -64,3 +64,60 @@ CREATE TABLE sermons (
 ## ⚙️ Deployment Notes
 * **File System Routing:** The provided `vercel.json` removes ugly `.html` extensions from your web browser path for a polished presentation layer.
 * **Linux Compatibility:** All asset extensions, references, and folder links are explicitly lowercase to strictly enforce compatibility with modern cloud hosting platforms.
+
+## 🔔 Go-live push notifications
+
+The home page and scheduled notifier share `api/youtube.js`'s `getLiveStream()` function, which uses the same YouTube Data API `eventType=live` channel query as the LIVE NOW banner. Vercel calls `/api/check-live` once per minute. Subscription records and the last live state are stored in Supabase.
+
+1. Install the server dependency with `npm install` and deploy the resulting `package-lock.json`.
+2. Set these Vercel environment variables for Production (and Preview if needed):
+   - `YOUTUBE_API_KEY`: YouTube Data API v3 key already used by `/api/youtube`.
+   - `SUPABASE_URL`: project URL.
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase service role key. Keep it server-side; never use it in browser code.
+   - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: generate a pair with `npx web-push generate-vapid-keys`. Store both output values as environment variables and never commit them.
+   - `VAPID_SUBJECT`: `mailto:churchadmin@streamsofjoy.org` (or an HTTPS contact URL).
+   - `CRON_SECRET`: a long random secret; Vercel sends it as the bearer token to scheduled functions. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - `PUSH_TEST_SECRET`: a separate long random secret, generated the same way, for the manual test endpoint.
+3. Run this SQL once in the Supabase SQL editor:
+
+```sql
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  subscription jsonb not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.live_state (
+  id integer primary key check (id = 1),
+  is_live boolean not null default false,
+  video_id text,
+  checked_at timestamptz not null default now()
+);
+insert into public.live_state (id, is_live) values (1, false) on conflict (id) do nothing;
+create or replace function public.record_live_check(p_is_live boolean, p_video_id text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare previous_live boolean;
+begin
+  insert into public.live_state (id, is_live, video_id, checked_at)
+    values (1, false, null, now()) on conflict (id) do nothing;
+  select is_live into previous_live from public.live_state where id = 1 for update;
+  update public.live_state set is_live = p_is_live, video_id = p_video_id, checked_at = now() where id = 1;
+  return p_is_live and not previous_live;
+end;
+$$;
+revoke all on function public.record_live_check(boolean, text) from public, anon, authenticated;
+grant execute on function public.record_live_check(boolean, text) to service_role;
+alter table public.push_subscriptions enable row level security;
+alter table public.live_state enable row level security;
+```
+
+The functions use the service role key on the server. The database function serializes live checks so overlapping cron runs produce one transition. Expired or invalid push endpoints (HTTP 404/410) are deleted automatically. Keep the site on HTTPS; web push and service workers require a secure origin. On iPhone/iPad Safari, add the site to the Home Screen, open the installed app, then enable notifications.
+
+To send yourself a test, subscribe on the deployed HTTPS site, then in browser devtools run `await (await navigator.serviceWorker.ready).pushManager.getSubscription().then(s => s.toJSON())` and copy the `endpoint` from the result. POST it to `/api/test-push` with `Authorization: Bearer <PUSH_TEST_SECRET>` and JSON body `{"endpoint":"<copied endpoint>"}`. For example, from PowerShell:
+
+```powershell
+$subscriptionEndpoint = '<endpoint copied from your browser>'
+$testSecret = '<PUSH_TEST_SECRET>'
+Invoke-RestMethod -Method Post -Uri 'https://YOUR_SITE/api/test-push' -Headers @{ Authorization = "Bearer $testSecret" } -ContentType 'application/json' -Body (@{ endpoint = $subscriptionEndpoint } | ConvertTo-Json)
+```
+
+Sunday calendar entries are configured in `api/calendar.js` under `SERVICES` (currently 7:00 AM, 8:45 AM, and 10:00 AM Africa/Lagos time, each recurring weekly for 90 minutes).
